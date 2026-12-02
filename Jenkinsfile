@@ -44,31 +44,53 @@ pipeline {
 
         stage('Build') {
             steps {
-                bat '"C:\\Program Files\\JetBrains\\IntelliJ IDEA 2026.2.2\\plugins\\maven-plugin\\lib\\maven3\\bin\\mvn.cmd" compile'
+                bat '"C:/Program Files/JetBrains/IntelliJ IDEA 2026.2.2/plugins/maven-plugin/lib/maven3/bin/mvn.cmd" compile'
+            }
+        }
+
+        stage('Configuration Validation') {
+            steps {
+                withCredentials([
+                    string(
+                        credentialsId: 'ticket-cancellation-secret',
+                        variable: 'CANCELLATION_SECRET'
+                    )
+                ]) {
+                    bat '''
+                        "C:/Program Files/JetBrains/IntelliJ IDEA 2026.2.2/plugins/maven-plugin/lib/maven3/bin/mvn.cmd" dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
+
+                        if errorlevel 1 exit /b 1
+
+                        for /f "usebackq delims=" %%C in ("target/classpath.txt") do (
+                            java "-Dapp.config=%APP_CONFIG%" -cp "target/classes;%%C" tickets.config.ConfigurationCheck
+                            if errorlevel 1 exit /b 1
+                        )
+                    '''
+                }
             }
         }
 
         stage('Static Analysis') {
             steps {
-                bat '"C:\\Program Files\\JetBrains\\IntelliJ IDEA 2026.2.2\\plugins\\maven-plugin\\lib\\maven3\\bin\\mvn.cmd" checkstyle:check'
+                bat '"C:/Program Files/JetBrains/IntelliJ IDEA 2026.2.2/plugins/maven-plugin/lib/maven3/bin/mvn.cmd" checkstyle:check'
             }
         }
 
         stage('Test') {
             steps {
-                bat '"C:\\Program Files\\JetBrains\\IntelliJ IDEA 2026.2.2\\plugins\\maven-plugin\\lib\\maven3\\bin\\mvn.cmd" test'
+                bat '"C:/Program Files/JetBrains/IntelliJ IDEA 2026.2.2/plugins/maven-plugin/lib/maven3/bin/mvn.cmd" test'
             }
         }
 
         stage('Verify') {
             steps {
-                bat '"C:\\Program Files\\JetBrains\\IntelliJ IDEA 2026.2.2\\plugins\\maven-plugin\\lib\\maven3\\bin\\mvn.cmd" verify -DskipTests'
+                bat '"C:/Program Files/JetBrains/IntelliJ IDEA 2026.2.2/plugins/maven-plugin/lib/maven3/bin/mvn.cmd" verify -DskipTests'
             }
         }
 
         stage('Package') {
             steps {
-                bat '"C:\\Program Files\\JetBrains\\IntelliJ IDEA 2026.2.2\\plugins\\maven-plugin\\lib\\maven3\\bin\\mvn.cmd" package -DskipTests'
+                bat '"C:/Program Files/JetBrains/IntelliJ IDEA 2026.2.2/plugins/maven-plugin/lib/maven3/bin/mvn.cmd" package -DskipTests'
             }
         }
     }
