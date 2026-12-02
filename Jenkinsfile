@@ -1,7 +1,47 @@
 pipeline {
     agent any
 
+    parameters {
+        choice(
+            name: 'APP_ENV',
+            choices: ['dev', 'test'],
+            description: 'Выберите конфигурацию приложения'
+        )
+    }
+
+    environment {
+        APP_CONFIG = "config/${params.APP_ENV}.properties"
+    }
+
     stages {
+
+        stage('Configuration') {
+            steps {
+                withCredentials([
+                    string(
+                        credentialsId: 'ticket-cancellation-secret',
+                        variable: 'CANCELLATION_SECRET'
+                    )
+                ]) {
+                    bat '''
+                        if not exist "%APP_CONFIG%" (
+                            echo Configuration file not found!
+                            exit /b 1
+                        )
+
+                        if not defined CANCELLATION_SECRET (
+                            echo Cancellation secret is missing!
+                            exit /b 1
+                        )
+
+                        echo Selected environment: %APP_ENV%
+                        echo Configuration file: %APP_CONFIG%
+                        echo Jenkins secret successfully loaded.
+                    '''
+                }
+            }
+        }
+
         stage('Build') {
             steps {
                 bat '"C:\\Program Files\\JetBrains\\IntelliJ IDEA 2026.2.2\\plugins\\maven-plugin\\lib\\maven3\\bin\\mvn.cmd" compile'
