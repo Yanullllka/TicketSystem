@@ -13,17 +13,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
-public class TicketServiceTest {
+class TicketServiceTest {
 
     @Test
     void shouldBuyTicketSuccessfully() {
 
-        TicketRepository repository =
-                new InMemoryTicketRepository();
-
-        TicketService service =
-                new TicketService(repository);
+        TicketRepository repository = new InMemoryTicketRepository();
+        TicketService service = new TicketService(repository);
 
         Event event = new Event(
                 1,
@@ -38,30 +34,17 @@ public class TicketServiceTest {
                 "anna@example.com"
         );
 
-        service.buyTicket(
-                1,
-                event,
-                customer
-        );
+        service.buyTicket(1, event, customer);
 
-        assertEquals(
-                99,
-                event.getAvailableSeats()
-        );
-
-        assertNotNull(
-                service.findTicket(1)
-        );
+        assertEquals(99, event.getAvailableSeats());
+        assertNotNull(service.findTicket(1));
     }
 
     @Test
     void shouldNotBuyTicketWhenNoSeatsAvailable() {
 
-        TicketRepository repository =
-                new InMemoryTicketRepository();
-
-        TicketService service =
-                new TicketService(repository);
+        TicketRepository repository = new InMemoryTicketRepository();
+        TicketService service = new TicketService(repository);
 
         Event event = new Event(
                 1,
@@ -76,30 +59,24 @@ public class TicketServiceTest {
                 "anna@example.com"
         );
 
-        service.buyTicket(
-                1,
-                event,
-                customer
-        );
+        service.buyTicket(1, event, customer);
 
         assertThrows(
                 IllegalStateException.class,
-                () -> service.buyTicket(
-                        2,
-                        event,
-                        customer
-                )
+                () -> service.buyTicket(2, event, customer)
         );
     }
 
     @Test
     void shouldReturnSeatAfterTicketCancellation() {
 
-        TicketRepository repository =
-                new InMemoryTicketRepository();
+        TicketRepository repository = new InMemoryTicketRepository();
 
-        TicketService service =
-                new TicketService(repository);
+        TicketService service = new TicketService(
+                repository,
+                null,
+                "test-secret"
+        );
 
         Event event = new Event(
                 1,
@@ -114,36 +91,68 @@ public class TicketServiceTest {
                 "anna@example.com"
         );
 
-        service.buyTicket(
+        service.buyTicket(1, event, customer);
+
+        assertEquals(99, event.getAvailableSeats());
+
+        service.cancelTicket(1, "test-secret");
+
+        assertEquals(100, event.getAvailableSeats());
+        assertNull(service.findTicket(1));
+    }
+
+    @Test
+    void shouldRejectCancellationWithIncorrectSecret() {
+
+        TicketRepository repository = new InMemoryTicketRepository();
+
+        TicketService service = new TicketService(
+                repository,
+                null,
+                "test-secret"
+        );
+
+        Event event = new Event(
                 1,
-                event,
-                customer
+                "Rock Festival",
+                "Minsk Arena",
+                100
         );
 
-        assertEquals(
-                99,
-                event.getAvailableSeats()
+        Customer customer = new Customer(
+                1,
+                "Anna",
+                "anna@example.com"
         );
 
-        service.cancelTicket(1);
+        service.buyTicket(1, event, customer);
 
-        assertEquals(
-                100,
-                event.getAvailableSeats()
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.cancelTicket(1, "wrong-secret")
         );
 
-        assertNull(
-                service.findTicket(1)
+        assertNotNull(service.findTicket(1));
+        assertEquals(99, event.getAvailableSeats());
+    }
+
+    @Test
+    void shouldRejectCancellationWhenSecretIsNotConfigured() {
+
+        TicketRepository repository = new InMemoryTicketRepository();
+        TicketService service = new TicketService(repository);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.cancelTicket(1, "test-secret")
         );
     }
-    // Покупка билета для проверки автоматической сборки Jenkins
+
     @Test
     void shouldBuyLastAvailableSeatSuccessfully() {
-        TicketRepository repository =
-                new InMemoryTicketRepository();
 
-        TicketService service =
-                new TicketService(repository);
+        TicketRepository repository = new InMemoryTicketRepository();
+        TicketService service = new TicketService(repository);
 
         Event event = new Event(
                 3,
@@ -158,21 +167,12 @@ public class TicketServiceTest {
                 "maria@example.com"
         );
 
-        service.buyTicket(
-                10,
-                event,
-                customer
-        );
+        service.buyTicket(10, event, customer);
 
-        assertEquals(
-                0,
-                event.getAvailableSeats()
-        );
-
-        assertNotNull(
-                service.findTicket(10)
-        );
+        assertEquals(0, event.getAvailableSeats());
+        assertNotNull(service.findTicket(10));
     }
+
     @Test
     void shouldLogErrorWhenRepositorySaveFails() {
 

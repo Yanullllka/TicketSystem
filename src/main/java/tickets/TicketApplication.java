@@ -6,6 +6,8 @@ import tickets.repository.InMemoryTicketRepository;
 import tickets.repository.TicketRepository;
 import tickets.service.TicketService;
 
+import java.util.Scanner;
+
 public class TicketApplication {
 
     public static void main(String[] args) {
@@ -13,8 +15,16 @@ public class TicketApplication {
         TicketRepository repository =
                 new InMemoryTicketRepository();
 
+        // Получаем секретный ключ из переменной окружения
+        String cancellationSecret =
+                System.getenv("CANCELLATION_SECRET");
+
         TicketService service =
-                new TicketService(repository);
+                new TicketService(
+                        repository,
+                        null,
+                        cancellationSecret
+                );
 
         Event event = new Event(
                 1,
@@ -47,11 +57,27 @@ public class TicketApplication {
                         event.getAvailableSeats()
         );
 
-        service.cancelTicket(1);
+        Scanner scanner = new Scanner(System.in);
 
-        System.out.println(
-                "После отмены: " +
-                        event.getAvailableSeats()
-        );
+        System.out.print("Введите секретный ключ для отмены билета: ");
+
+        String providedSecret = scanner.nextLine();
+
+        try {
+            service.cancelTicket(1, providedSecret);
+
+            System.out.println(
+                    "После отмены: " +
+                            event.getAvailableSeats()
+            );
+
+        } catch (IllegalArgumentException
+                 | IllegalStateException exception) {
+
+            System.out.println(
+                    "Отмена отклонена: " +
+                            exception.getMessage()
+            );
+        }
     }
 }
